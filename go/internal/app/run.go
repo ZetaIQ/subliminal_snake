@@ -37,7 +37,8 @@ func RunScanner(ip string, startPort uint16, endPort uint16, timeoutMs uint16, w
 	var totalScans uint16 = 0
 	totalScans += (endPort - startPort + 1)
 
-	for port := startPort; port <= endPort; port++ {
+	for i := int(startPort); i <= int(endPort); i++ {
+		port := uint16(i)
 		wg.Add(1)
 
 		go func(ip string, port uint16) {

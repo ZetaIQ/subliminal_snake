@@ -126,6 +126,10 @@ class GoScanner:
         timeout_ms: int = 200,
         workers: int = 100,
     ) -> List[Dict[str, Any]]:
+        if end_port < start_port:
+            raise ValueError("end_port must be greater than or equal to start_port")
+        if end_port > 65535 or start_port < 1:
+            raise ValueError("Port numbers must be in the range 1-65535")
         ip_bytes = ip.encode("utf-8")
         ptr = self.lib.CRunScanner(ip_bytes, start_port, end_port, timeout_ms, workers)
 

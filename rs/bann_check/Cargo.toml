@@ -1,0 +1,18 @@
+[package]
+name = "bann_check"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+[lib]
+name = "bann_check"
+crate-type = ["cdylib"]
+
+[dependencies]
+rustls = { version = "0.23", features = ["ring"] }
+webpki-roots = "1.0.4"
+rustls-pki-types = "1"
+
+[dependencies.pyo3]
+version = "0.27.2"
+features = ["abi3-py313", "extension-module"]

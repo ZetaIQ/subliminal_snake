@@ -141,7 +141,7 @@ class GoScanner:
                     res = {
                         "time_unix_ms": item.time_unix_ms,
                         "ip": item.ip.decode("utf-8") if item.ip else "",
-                        "port": item.port.decode("utf-8") if item.port else "",
+                        "port": int(item.port.decode("utf-8")) if item.port else 0,
                         "tcp_open": bool(item.tcp_open),
                         "udp_open": bool(item.udp_open),
                     }

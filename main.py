@@ -1,27 +1,94 @@
+import asyncio
+import argparse
+import socket
+
 from py.go_scanner.go_scanner import GoScanner
+from py.rs_bann_check.rs_banner_checker import RsBannerChecker
 
 
-def test_go_scanner():
+async def integrate(*, ip, host, start_port, end_port, timeout_ms, workers) -> None:
+    if host:
+        print("Attempting to resolve A record for host:", host)
+        try:
+            ip = socket.gethostbyname(host)
+            print(f"Resolved {host} to {ip}")
+        except Exception as e:
+            print(f"Failed to resolve {host}: {e}")
+            return
+
     scanner = GoScanner()
-
-    interfaces = scanner.get_interfaces()
-    print("Network Interfaces:")
-    for iface in interfaces:
-        print(iface)
+    checker = RsBannerChecker()
 
     scan_results = scanner.run_scanner(
-        ip="127.0.0.1", start_port=1, end_port=1024, timeout_ms=100, workers=200
+        ip=ip,
+        start_port=start_port,
+        end_port=end_port,
+        timeout_ms=timeout_ms,
+        workers=workers,
     )
-    print("Scan Results:")
+
     for result in scan_results:
-        print(result)
+        print(f"Scanned {result['ip']}:{result['port']} - Checking banner...")
+
+    tasks = [
+        checker.async_banner_check(ip=result["ip"], port=result["port"])
+        for result in scan_results
+    ]
+
+    print("Integration test results:")
+    results = await asyncio.gather(*tasks)
+    for res in results:
+        print(res)
 
 
-def main():
-    print("Hello from subliminal-snake!")
-
-    test_go_scanner()
+async def main(*, ip, host, start_port, end_port, timeout_ms, workers) -> None:
+    await integrate(
+        ip=ip,
+        host=host,
+        start_port=start_port,
+        end_port=end_port,
+        timeout_ms=timeout_ms,
+        workers=workers,
+    )
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(
+        description="Run the network scanner and banner checker."
+    )
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--ip", help="IP address to scan")
+    group.add_argument(
+        "--host", help="Hostname to resolve to an IP address before scanning"
+    )
+    parser.add_argument(
+        "--start-port", type=int, default=1, help="Start port number (default: 1)"
+    )
+    parser.add_argument(
+        "--end-port", type=int, default=1024, help="End port number (default: 1024)"
+    )
+    parser.add_argument(
+        "--timeout-ms",
+        type=int,
+        default=100,
+        help="Timeout in milliseconds (default: 100)",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=200,
+        help="Number of worker threads (default: 200)",
+    )
+
+    args = parser.parse_args()
+
+    asyncio.run(
+        main(
+            ip=args.ip,
+            host=args.host,
+            start_port=args.start_port,
+            end_port=args.end_port,
+            timeout_ms=args.timeout_ms,
+            workers=args.workers,
+        )
+    )

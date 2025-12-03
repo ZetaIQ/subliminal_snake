@@ -6,7 +6,9 @@ from py.go_scanner.go_scanner import GoScanner
 from py.rs_bann_check.rs_banner_checker import RsBannerChecker
 
 
-async def integrate(*, ip, host, start_port, end_port, timeout_ms, workers) -> None:
+async def integrate(
+    *, ip, host, start_port, end_port, timeout_ms, workers, delay
+) -> None:
     if host:
         print("Attempting to resolve A record for host:", host)
         try:
@@ -31,7 +33,7 @@ async def integrate(*, ip, host, start_port, end_port, timeout_ms, workers) -> N
         print(f"Scanned {result['ip']}:{result['port']} - Checking banner...")
 
     tasks = [
-        checker.async_banner_check(ip=result["ip"], port=result["port"])
+        checker.async_banner_check(ip=result["ip"], port=result["port"], delay=delay)
         for result in scan_results
     ]
 
@@ -41,7 +43,7 @@ async def integrate(*, ip, host, start_port, end_port, timeout_ms, workers) -> N
         print(res)
 
 
-async def main(*, ip, host, start_port, end_port, timeout_ms, workers) -> None:
+async def main(*, ip, host, start_port, end_port, timeout_ms, workers, delay) -> None:
     await integrate(
         ip=ip,
         host=host,
@@ -49,6 +51,7 @@ async def main(*, ip, host, start_port, end_port, timeout_ms, workers) -> None:
         end_port=end_port,
         timeout_ms=timeout_ms,
         workers=workers,
+        delay=delay,
     )
 
 
@@ -79,6 +82,12 @@ if __name__ == "__main__":
         default=200,
         help="Number of worker threads (default: 200)",
     )
+    parser.add_argument(
+        "--delay",
+        type=str,
+        default="random",
+        help="Delay between banner checks on public IPs (float seconds or 'random')",
+    )
 
     args = parser.parse_args()
 
@@ -90,5 +99,6 @@ if __name__ == "__main__":
             end_port=args.end_port,
             timeout_ms=args.timeout_ms,
             workers=args.workers,
+            delay=args.delay,
         )
     )
